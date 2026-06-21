@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Organizer</title>
+    <style>
+        :root {
+            --bg1: #0f172a;
+            --bg2: #111827;
+            --card: rgba(255, 255, 255, 0.10);
+            --card-border: rgba(255, 255, 255, 0.18);
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --accent: #22c55e;
+            --accent2: #06b6d4;
+            --danger: #fb7185;
+            --shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, Helvetica, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(34, 197, 94, 0.25), transparent 30%),
+                radial-gradient(circle at top right, rgba(6, 182, 212, 0.25), transparent 30%),
+                linear-gradient(135deg, var(--bg1), var(--bg2));
+            overflow-x: hidden;
+        }
+
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.55;
+            pointer-events: none;
+            animation: float 8s ease-in-out infinite;
+        }
+
+        .orb1 {
+            width: 220px;
+            height: 220px;
+            background: rgba(34, 197, 94, 0.35);
+            top: 8%;
+            left: 5%;
+        }
+
+        .orb2 {
+            width: 260px;
+            height: 260px;
+            background: rgba(6, 182, 212, 0.30);
+            bottom: 10%;
+            right: 6%;
+            animation-delay: 2s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(-20px) translateX(10px); }
+        }
+
+        .container {
+            width: min(100%, 980px);
+            margin: 0 auto;
+            padding: 32px 18px 50px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            letter-spacing: 0.5px;
+        }
+
+        .hero p {
+            margin: 12px auto 0;
+            max-width: 720px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 24px;
+            padding: 28px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent 40%);
+            pointer-events: none;
+        }
+
+        .message, .error {
+            padding: 14px 16px;
+            border-radius: 14px;
+            margin-bottom: 18px;
+            font-size: 15px;
+        }
+
+        .message {
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            color: #bbf7d0;
+        }
+
+        .error {
+            background: rgba(251, 113, 133, 0.12);
+            border: 1px solid rgba(251, 113, 133, 0.25);
+            color: #fecdd3;
+        }
+
+        .form-group {
+            margin: 18px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 700;
+            color: #f9fafb;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(15, 23, 42, 0.55);
+            color: white;
+            outline: none;
+            font-size: 15px;
+            transition: 0.25s ease;
+        }
+
+        input[type="text"]::placeholder {
+            color: #94a3b8;
+        }
+
+        input[type="text"]:focus {
+            border-color: rgba(34, 197, 94, 0.8);
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .extensions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .extension-row {
+            padding: 14px;
+            border-radius: 18px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.10);
+        }
+
+        .extension-row span {
+            display: inline-block;
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .hint {
+            margin-top: 10px;
+            color: #cbd5e1;
+            font-size: 13px;
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        button {
+            appearance: none;
+            border: none;
+            cursor: pointer;
+            padding: 14px 22px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            box-shadow: 0 12px 30px rgba(34, 197, 94, 0.25);
+            transition: 0.25s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 16px 36px rgba(6, 182, 212, 0.28);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .chips {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #e2e8f0;
+        }
+
+        hr {
+            border: none;
+            height: 1px;
+            background: rgba(255,255,255,0.12);
+            margin: 28px 0;
+        }
+
+        h3 {
+            margin-top: 0;
+        }
+
+        ol {
+            padding-left: 20px;
+            color: #e5e7eb;
+            line-height: 1.8;
+        }
+
+        .footer-note {
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 13px;
+            text-align: center;
+        }
+
+        @media (max-width: 640px) {
+            .card {
+                padding: 20px;
+                border-radius: 18px;
+            }
+
+            .actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-orb orb1"></div>
+    <div class="bg-orb orb2"></div>
+
+    <div class="container">
+        <div class="hero">
+            <h1>📁 File Organizer</h1>
+            <p>Turn a messy folder into neatly sorted groups with custom names for each file type. Fast, clean, and simple.</p>
+        </div>
+
+        <div class="card">
+            <div th:if="${message}" class="message">[[${message}]]</div>
+            <div th:if="${error}" class="error">[[${error}]]</div>
+
+            <form action="/organize" method="post">
+                <div class="form-group">
+                    <label for="folderPath">Folder Path</label>
+                    <input type="text" id="folderPath" name="folderPath"
+                           placeholder="e.g., C:\Users\YourName\Documents\Files" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Custom Folder Names by Extension</label>
+                    <div class="extensions">
+                        <div class="extension-row">
+                            <input type="text" name="folderNames[jpg]" placeholder="Folder name for .jpg">
+                            <span>Applies to .jpg files</span>
+                        </div>
+                        <div class="extension-row">
+                            <input type="text" name="folderNames[jpeg]" placeholder="Folder name for .jpeg">
+                            <span>Applies to .jpeg files</span>
+                        </div>
+                        <div class="extension-row">
+                            <input type="text" name="folderNames[png]" placeholder="Folder name for .png">
+                            <span>Applies to .png files</span>
+                        </div>
+                        <div class="extension-row">
+                            <input type="text" name="folderNames[pdf]" placeholder="Folder name for .pdf">
+                            <span>Applies to .pdf files</span>
+                        </div>
+                        <div class="extension-row">
+                            <input type="text" name="folderNames[txt]" placeholder="Folder name for .txt">
+                            <span>Applies to .txt files</span>
+                        </div>
+                    </div>
+                    <div class="hint">Leave any field empty to use the default folder name.</div>
+                </div>
+
+                <div class="actions">
+                    <button type="submit">Organize Files</button>
+                    <div class="chips">
+                        <div class="chip">Drag-free</div>
+                        <div class="chip">Responsive</div>
+                        <div class="chip">Custom names</div>
+                    </div>
+                </div>
+            </form>
+
+            <hr>
+
+            <h3>How to use</h3>
+            <ol>
+                <li>Enter the path to your folder containing mixed files.</li>
+                <li>Add custom folder names for any extensions you want.</li>
+                <li>Click Organize Files.</li>
+                <li>The app creates folders and moves files automatically.</li>
+            </ol>
+        </div>
+
+        <div class="footer-note">Built By Subhash 2026</div>
+    </div>
+    
+     <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            var success = document.getElementById('successMessage');
+            var error = document.getElementById('errorMessage');
+            var delay = 4000; // 4 seconds
+
+            function fadeAndHide(el) {
+                if (!el) return;
+                setTimeout(function () {
+                    el.style.transition = 'opacity 0.5s ease';
+                    el.style.opacity = '0';
+                    setTimeout(function () {
+                        el.style.display = 'none';
+                    }, 500);
+                }, delay);
+            }
+
+            fadeAndHide(success);
+            fadeAndHide(error);
+        });
+    </script>
+</body>
+</html>
